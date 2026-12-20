@@ -54,6 +54,7 @@ adb install app/build/outputs/apk/debug/app-debug.apk
 
 ## Limitations
 
-- No release signing or CI yet; only debug builds are set up.
+- Release builds are signed with a development keystore; replace it for real distribution.
+- The CI release job runs only when the `KEYSTORE_BASE64` secret is set.
 - The leaderboard trusts the score sent by the app. It is a casual game, not an anti-cheat system.
 - No automated tests. Gameplay, sound, and leaderboard behavior are checked by hand on a device.

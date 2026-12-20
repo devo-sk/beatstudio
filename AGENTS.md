@@ -15,7 +15,7 @@ Operating manual for anyone (human or AI agent) working on this project. Read it
 | SDK | compileSdk/targetSdk 35, minSdk 23, Java 11 source/target |
 | Tests | None |
 | Locales | Strings are hardcoded Slovak in `MainActivity.java`; no `res/values-*` locale folders yet |
-| Version control | Not a git repository at the moment |
+| Version control | Git repo on `main`, remote `origin` (`devo-sk/beatstudio`); one commit so far |
 | Backend | Supabase (REST RPC) leaderboard, schema in `leaderboard.sql` |
 
 Architecture in one paragraph: the whole game is one `Activity` (`MainActivity.java`, ~770 lines). Game state is held in fields and saved to a `SharedPreferences` file named `"save"`. Sound is generated as PCM in code and played through a pool of four `AudioTrack` voices. A `Handler` runs a 100 ms tick that accrues passive income. The leaderboard talks to Supabase over `HttpURLConnection` on plain `Thread`s, calling the `submit_score` and `top_scores` RPC functions.
@@ -150,7 +150,11 @@ export JAVA_HOME=/home/lukas/work/android/.jdk/jdk-21.0.13.1+2
 
 **Verified (2026-12-20):** `./gradlew clean assembleDebug` succeeds with JDK 21.0.13; `aapt dump badging` on the APK reports `sk.devo.app.beatstudio`, minSdk 23, targetSdk 35, versionCode 1, INTERNET permission.
 
-**Not set up yet:** no release build (no signing config, no `key.jks`), no `lintRelease`, no CI workflow, no versioning from git (`versionCode 1`, `versionName "1.0"` are hardcoded in `app/build.gradle`). Add these only when asked.
+**Release build:** `./gradlew assembleRelease` signs with `key.jks` in the project root (git-ignored; password from `KEYSTORE_PASSWORD`, default `android`). The CI workflow in `.github/workflows/build.yml` decodes that key from the `KEYSTORE_BASE64` secret and publishes `BeatStudio-M3-release` plus the R8 `mapping.txt`; it runs only when that secret is set. A `v*` tag also creates a GitHub Release. `versionCode` is `100 + commit count`; `versionName` comes from `git describe --tags --match 'v[0-9]*'`. Do not commit `key.jks`.
+
+**Project keystore:** `key.jks` (alias `app`, RSA 2048, PKCS12, valid 10 000 days, `CN=Beat Studio M3, O=devo.sk, C=SK`) was generated on 2026-12-20 with the default password `android`. It exists only on this machine and is git-ignored. Back it up somewhere safe; without it, an installed update cannot be signed with the same key.
+
+**Verified release (2026-12-20):** `assembleRelease` succeeded with that `key.jks`; apksigner verifies the APK (v1 and v2) with the signer DN above, `versionCode 101`, `versionName 0.0.0-dev` (no tags yet). The CI run has not been executed; it needs the GitHub secrets set (`KEYSTORE_BASE64` from `base64 key.jks`, plus the password/alias secrets if they differ from the defaults).
 
 There are no tests. Runtime behavior (sound, leaderboard, persistence, animations) is not verified by any build step; it needs a device or emulator. Say so explicitly when reporting.
 
