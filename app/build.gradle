@@ -1,5 +1,22 @@
 plugins { id 'com.android.application' }
 
+// Headroom for future history rewrites; the first commit gives versionCode 101.
+def VERSION_CODE_BASE = 100
+
+def gitOutput(String... args) {
+    try {
+        def process = new ProcessBuilder(['git', *args]).directory(rootProject.projectDir).redirectErrorStream(true).start()
+        def output = process.inputStream.text.trim()
+        return process.waitFor() == 0 ? output : null
+    } catch (IOException ignored) {
+        return null
+    }
+}
+
+// Tag v2.3.0 gives 2.3.0; untagged commits give 2.3.0-5-gabc123. No git or no tags: 0.0.0-dev.
+def describedVersion = gitOutput('describe', '--tags', '--match', 'v[0-9]*')
+def commitCount = gitOutput('rev-list', '--count', 'HEAD')
+
 android {
     namespace 'sk.devo.app.beatstudio'
     compileSdk 35
@@ -8,8 +25,8 @@ android {
         applicationId 'sk.devo.app.beatstudio'
         minSdk 23
         targetSdk 35
-        versionCode 1
-        versionName '1.0'
+        versionCode VERSION_CODE_BASE + (commitCount ? commitCount.toInteger() : 0)
+        versionName describedVersion ? describedVersion.replaceFirst(/^v/, '') : '0.0.0-dev'
     }
 
     sourceSets {
@@ -17,6 +34,22 @@ android {
             manifest.srcFile '../AndroidManifest.xml'
             java.srcDirs = ['../src']
             res.srcDirs = ['../res']
+        }
+    }
+
+    signingConfigs {
+        release {
+            storeFile rootProject.file('key.jks')
+            storePassword System.getenv('KEYSTORE_PASSWORD') ?: 'android'
+            keyAlias System.getenv('KEY_ALIAS') ?: 'app'
+            keyPassword System.getenv('KEY_PASSWORD') ?: 'android'
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled true
         }
     }
 
